@@ -24,6 +24,8 @@ import android.graphics.ColorMatrixColorFilter
 import android.os.Build
 import java.io.OutputStream
 import java.util.concurrent.Executors
+import android.os.Handler
+import android.os.Looper
 
 class MainActivity : Activity() {
     private lateinit var cameraManager: CameraManager
@@ -259,7 +261,7 @@ class MainActivity : Activity() {
                     captureInProgress = false
                     runOnUiThread { Toast.makeText(this@MainActivity, "Chụp ảnh thất bại", Toast.LENGTH_SHORT).show() }
                 }
-            }, executor)
+            }, Handler(Looper.getMainLooper()))
         } catch (e: Exception) { captureInProgress = false; Toast.makeText(this, "Không chụp được: ${e.message}", Toast.LENGTH_LONG).show() }
     }
 
