@@ -26,6 +26,9 @@ import java.io.OutputStream
 import java.util.concurrent.Executors
 import android.os.Handler
 import android.os.Looper
+import android.os.HandlerThread
+import android.hardware.camera2.params.OutputConfiguration
+import android.hardware.camera2.params.SessionConfiguration
 
 class MainActivity : Activity() {
     private lateinit var cameraManager: CameraManager
@@ -43,6 +46,8 @@ class MainActivity : Activity() {
     private var classic = true
     private var captureInProgress = false
     private val executor = Executors.newSingleThreadExecutor()
+    private val bgThread = HandlerThread("xpan-bg").apply { start() }
+    private val bgHandler = Handler(bgThread.looper)
     private var selectedFilter = Filter.NATURAL
     private var xpanCrop = true
 
@@ -173,6 +178,7 @@ class MainActivity : Activity() {
     }
 
     private fun createPreviewSession() {
+        val device = camera ?: return
         val texture = preview.surfaceTexture ?: return
         val lens = lenses.firstOrNull { it.id == selectedId }
         val cameraForSizes = lens?.logicalId ?: device.id
@@ -247,7 +253,7 @@ class MainActivity : Activity() {
             } catch (e: Exception) {
                 runOnUiThread { Toast.makeText(this, "Lỗi lưu ảnh: ${e.message}", Toast.LENGTH_LONG).show() }
             } finally { image.close(); captureInProgress = false }
-        }, executor)
+        }, bgHandler)
         try {
             val request = device.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply {
                 addTarget(r.surface)
@@ -336,5 +342,5 @@ class MainActivity : Activity() {
     }
     override fun onPause() { closeCamera(); super.onPause() }
     override fun onResume() { super.onResume(); if (::preview.isInitialized && preview.isAvailable && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) openSelectedCamera() }
-    override fun onDestroy() { closeCamera(); executor.shutdown(); super.onDestroy() }
+    override fun onDestroy() { closeCamera(); executor.shutdown(); bgThread.quitSafely(); super.onDestroy() }
 }
